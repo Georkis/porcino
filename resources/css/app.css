@@ -1,0 +1,243 @@
+:root {
+    --el-color-primary: #2f855a;
+    --el-color-primary-light-3: #4f9d74;
+    --el-color-primary-light-5: #74b392;
+    --el-color-primary-light-7: #a5cfb8;
+    --el-color-primary-light-8: #bcdcc9;
+    --el-color-primary-light-9: #e3f1e8;
+    --el-color-primary-dark-2: #276749;
+    --granja-bg: #f4f6f5;
+    --granja-sidebar: #1f4734;
+    --granja-sidebar-active: #2f855a;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+}
+
+body {
+    font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: var(--granja-bg);
+    color: #1f2937;
+}
+
+.page {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.page-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.page-header h1 {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 700;
+    color: #14352a;
+}
+
+.page-header p {
+    margin: 4px 0 0;
+    color: #6b7280;
+    font-size: 13px;
+}
+
+.section-card {
+    background: #fff;
+    border-radius: 14px;
+    padding: 18px;
+    box-shadow: 0 6px 18px rgba(15, 61, 44, 0.06);
+    border: 1px solid #e8eeea;
+}
+
+.grid-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+    gap: 16px;
+}
+
+.stat-card {
+    background: #fff;
+    border-radius: 14px;
+    padding: 18px;
+    border: 1px solid #e8eeea;
+    box-shadow: 0 6px 18px rgba(15, 61, 44, 0.06);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    position: relative;
+    overflow: hidden;
+}
+
+.stat-card .stat-icon {
+    position: absolute;
+    right: 14px;
+    top: 14px;
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    background: #e3f1e8;
+    color: #2f855a;
+}
+
+.stat-card .stat-label {
+    font-size: 13px;
+    color: #6b7280;
+    font-weight: 500;
+}
+
+.stat-card .stat-value {
+    font-size: 26px;
+    font-weight: 700;
+    color: #14352a;
+}
+
+.stat-card .stat-hint {
+    font-size: 12px;
+    color: #9ca3af;
+}
+
+.text-success {
+    color: #2f855a !important;
+}
+
+.text-danger {
+    color: #c0392b !important;
+}
+
+.money {
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+}
+
+.mt-0 {
+    margin-top: 0;
+}
+
+.flex-between {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.table-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+}
+
+.table-toolbar .spacer {
+    flex: 1;
+}
+
+.currency-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #2f855a;
+    background: #e3f1e8;
+    padding: 2px 8px;
+    border-radius: 999px;
+}
+
+.detail-subtotal {
+    font-weight: 600;
+    color: #14352a;
+    font-variant-numeric: tabular-nums;
+}
+
+.tab-card {
+    background: #fff;
+    border-radius: 14px;
+    padding: 6px 16px 16px;
+    border: 1px solid #e8eeea;
+    box-shadow: 0 6px 18px rgba(15, 61, 44, 0.06);
+}
+
+.el-table .cell {
+    word-break: break-word;
+}
+
+.el-dialog {
+    max-width: calc(100vw - 24px);
+}
+
+.el-message-box {
+    max-width: calc(100vw - 24px);
+}
+
+@media (max-width: 768px) {
+    .page {
+        gap: 14px;
+    }
+
+    .page-header h1 {
+        font-size: 19px;
+    }
+
+    .section-card {
+        padding: 14px;
+        border-radius: 12px;
+    }
+
+    .stat-card {
+        padding: 14px;
+    }
+
+    .stat-card .stat-value {
+        font-size: 22px;
+    }
+
+    .tab-card {
+        padding: 4px 10px 12px;
+    }
+
+    .grid-cards {
+        grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+        gap: 12px;
+    }
+
+    .el-dialog {
+        --el-dialog-padding-primary: 16px;
+        margin-top: 8vh !important;
+    }
+}
+
+@media (max-width: 480px) {
+    .page-header h1 {
+        font-size: 18px;
+    }
+
+    .section-card,
+    .stat-card {
+        padding: 12px;
+    }
+
+    .table-toolbar {
+        gap: 8px;
+    }
+}

@@ -1,0 +1,25 @@
+services:
+  app:
+    volumes:
+      - ./:/var/www/html
+    environment:
+      APP_ENV: local
+      APP_DEBUG: "true"
+      LOG_LEVEL: debug
+
+  vite:
+    image: node:24-bookworm-slim
+    container_name: granja_porcina_vite
+    restart: unless-stopped
+    working_dir: /var/www/html
+    volumes:
+      - ./:/var/www/html
+    environment:
+      VITE_DEV_ORIGIN: http://localhost:5174
+      VITE_USE_POLLING: "1"
+      CHOKIDAR_USEPOLLING: "true"
+    ports:
+      - "5174:5174"
+    command: ["npm", "run", "dev"]
+    depends_on:
+      - app

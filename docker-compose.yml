@@ -1,0 +1,47 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      network: host
+    image: granja-porcina:latest
+    container_name: granja_porcina
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      APP_NAME: "Granja Porcina"
+      APP_ENV: production
+      APP_DEBUG: "false"
+      APP_KEY: "base64:fFMJNsX4lQ+61qJwGPCR5w1DcGNmAhTS84w1MUK99ec="
+      APP_URL: "http://localhost:8000"
+      APP_TIMEZONE: "America/Havana"
+      APP_LOCALE: "es"
+      APP_FALLBACK_LOCALE: "es"
+      APP_FAKER_LOCALE: "es_ES"
+
+      DB_CONNECTION: sqlite
+      DB_DATABASE: /var/lib/granja/database.sqlite
+
+      SESSION_DRIVER: database
+      SESSION_LIFETIME: "120"
+      CACHE_STORE: database
+      QUEUE_CONNECTION: database
+      BROADCAST_CONNECTION: log
+
+      LOG_CHANNEL: stderr
+      LOG_LEVEL: info
+
+      GRANJA_NOMBRE: "Granja Porcina"
+      GRANJA_MONEDA: CUP
+    volumes:
+      - granja-db:/var/lib/granja
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@file_get_contents('http://127.0.0.1:8000/up') ? 0 : 1);"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+volumes:
+  granja-db:
