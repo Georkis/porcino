@@ -8,15 +8,19 @@ use App\Modules\Catalogos\Http\Controllers\RazaController;
 use App\Modules\Comercializacion\Http\Controllers\ClienteController;
 use App\Modules\Comercializacion\Http\Controllers\VentaController;
 use App\Modules\Crianza\Http\Controllers\AlimentacionController;
+use App\Modules\Crianza\Http\Controllers\CastracionController;
+use App\Modules\Crianza\Http\Controllers\CompraAlimentoController;
 use App\Modules\Crianza\Http\Controllers\TratamientoController;
 use App\Modules\Dashboard\Http\Controllers\DashboardController;
 use App\Modules\Dashboard\Http\Controllers\ReporteController;
 use App\Modules\Economia\Http\Controllers\CategoriaGastoController;
+use App\Modules\Economia\Http\Controllers\CostoController;
 use App\Modules\Economia\Http\Controllers\GastoController;
 use App\Modules\Economia\Http\Controllers\IngresoController;
 use App\Modules\Reproduccion\Http\Controllers\CamadaController;
 use App\Modules\Reproduccion\Http\Controllers\CeloController;
 use App\Modules\Reproduccion\Http\Controllers\GestacionController;
+use App\Modules\Reproduccion\Http\Controllers\PagoVerracoController;
 use App\Modules\Reproduccion\Http\Controllers\PartoController;
 use App\Modules\Reproduccion\Http\Controllers\ServicioController;
 use Illuminate\Support\Facades\Route;
@@ -29,6 +33,14 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::get('dashboard', DashboardController::class);
     Route::get('reportes/resumen', [ReporteController::class, 'resumen']);
+
+    Route::get('costos/resumen', [CostoController::class, 'resumen']);
+    Route::get('costos/flujo-caja', [CostoController::class, 'flujoCaja']);
+    Route::get('costos/inventario', [CostoController::class, 'inventario']);
+    Route::get('costos/recuperacion', [CostoController::class, 'recuperacion']);
+    Route::get('costos/reproductoras/{id}', [CostoController::class, 'reproductora']);
+    Route::get('costos/camadas/{id}', [CostoController::class, 'camada']);
+    Route::get('costos/animales/{id}', [CostoController::class, 'animal']);
 
     Route::apiResource('razas', RazaController::class)->parameters(['razas' => 'id']);
     Route::apiResource('corrales', CorralController::class)->parameters(['corrales' => 'id']);
@@ -44,6 +56,9 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::apiResource('alimentaciones', AlimentacionController::class)->parameters(['alimentaciones' => 'id']);
     Route::apiResource('tratamientos', TratamientoController::class)->parameters(['tratamientos' => 'id']);
+    Route::apiResource('compras-alimentos', CompraAlimentoController::class)->parameters(['compras-alimentos' => 'id']);
+    Route::apiResource('castraciones', CastracionController::class)->parameters(['castraciones' => 'id']);
+    Route::apiResource('pagos-verraco', PagoVerracoController::class)->parameters(['pagos-verraco' => 'id']);
 
     Route::apiResource('clientes', ClienteController::class)->parameters(['clientes' => 'id']);
     Route::apiResource('ventas', VentaController::class)->parameters(['ventas' => 'id']);

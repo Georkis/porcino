@@ -53,6 +53,12 @@ const routes = [
                 meta: { title: 'Economía' },
             },
             {
+                path: 'costos',
+                name: 'costos',
+                component: () => import('../views/Costos.vue'),
+                meta: { title: 'Costos y rentabilidad' },
+            },
+            {
                 path: 'reportes',
                 name: 'reportes',
                 component: () => import('../views/Reportes.vue'),

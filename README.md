@@ -20,7 +20,8 @@ con una interfaz en español y moneda principal **CUP** (peso cubano).
 - **Reproducción**: celos, servicios/montas, gestaciones (con parto estimado automático), partos y camadas.
 - **Crianza**: alimentación, tratamientos sanitarios y control de peso (pesajes).
 - **Comercialización**: clientes y ventas con múltiples líneas de detalle.
-- **Economía**: categorías de gasto, gastos y otros ingresos.
+- **Economía**: categorías de gasto, gastos, otros ingresos, compras de alimentos, castraciones y pagos de verraco.
+- **Costos y rentabilidad**: costeo por reproductora, camada, animal y período; flujo de caja, costos incurridos, inventario valorado, valor contable de reproductoras, beneficio bruto/neto y recuperación de la inversión.
 - **Reportes**: resumen económico por período (ventas, ingresos, gastos y utilidad).
 - **Catálogos**: razas y corrales.
 - **Panel**: indicadores productivos y económicos del mes.
@@ -39,7 +40,7 @@ app/
     ├── Comercializacion/  (Cliente, Venta, VentaDetalle)
     ├── Crianza/           (Alimentacion, Tratamiento)
     ├── Dashboard/         (panel y reportes)
-    ├── Economia/          (CategoriaGasto, Gasto, Ingreso)
+    ├── Economia/          (CategoriaGasto, Gasto, Ingreso, MovimientoFinanciero, CosteoService)
     ├── Reproduccion/      (Celo, Servicio, Gestacion, Parto, Camada)
     └── Shared/            (ApiResourceController base)
 ```
@@ -166,6 +167,15 @@ La configuración de la explotación está en `config/granja.php`:
 - Días de gestación de referencia: `114`.
 - Días de lactancia/destete: `28`.
 
+## Costeo y contabilidad
+
+El módulo de costos separa deliberadamente dos fuentes de información:
+
+- **Flujo de caja**: se calcula únicamente desde `movimientos_financieros` (ventas cobradas, otros ingresos, compras de animales y alimentos, gastos, castraciones y pagos de verraco en efectivo).
+- **Costos incurridos**: se calculan desde el consumo operativo (`alimentaciones.costo`, `tratamientos.costo`, `castraciones.costo`), el servicio de verraco y la depreciación de reproductoras.
+
+Por eso una compra de alimento afecta la caja cuando se paga, pero no se suma como costo hasta que se registra su consumo en `alimentaciones`. El lechón entregado al verraco se marca como `transferido`, no se registra como venta ni como salida de caja, y su valor se contabiliza una sola vez como costo del servicio. La adquisición de un animal comprado genera automáticamente un egreso de caja en la categoría `Compra de animal`, pero se capitaliza y se recupera vía depreciación, no como gasto operativo.
+
 ## API
 
 Todas las rutas (salvo `POST /api/login`) requieren `Authorization: Bearer <token>`.
@@ -177,11 +187,19 @@ POST   /api/logout
 
 GET    /api/dashboard
 GET    /api/reportes/resumen?desde=YYYY-MM-DD&hasta=YYYY-MM-DD
+GET    /api/costos/resumen?desde=YYYY-MM-DD&hasta=YYYY-MM-DD
+GET    /api/costos/flujo-caja
+GET    /api/costos/inventario
+GET    /api/costos/recuperacion
+GET    /api/costos/reproductoras/{id}
+GET    /api/costos/camadas/{id}
+GET    /api/costos/animales/{id}
 
 /api/animales        /api/pesajes
 /api/celos           /api/servicios     /api/gestaciones
 /api/partos          /api/camadas
 /api/alimentaciones  /api/tratamientos
+/api/compras-alimentos /api/castraciones /api/pagos-verraco
 /api/clientes        /api/ventas
 /api/categorias-gasto /api/gastos        /api/ingresos
 /api/razas           /api/corrales

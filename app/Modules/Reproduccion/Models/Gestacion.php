@@ -5,6 +5,7 @@ namespace App\Modules\Reproduccion\Models;
 use App\Modules\Animales\Models\Animal;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Gestacion extends Model
 {
@@ -31,6 +32,11 @@ class Gestacion extends Model
     public function servicio(): BelongsTo
     {
         return $this->belongsTo(Servicio::class);
+    }
+
+    public function parto(): HasOne
+    {
+        return $this->hasOne(Parto::class);
     }
 
     public function getCerdaIdentificadorAttribute(): ?string

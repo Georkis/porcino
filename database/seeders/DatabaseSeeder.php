@@ -8,11 +8,16 @@ use App\Modules\Catalogos\Models\Corral;
 use App\Modules\Catalogos\Models\Raza;
 use App\Modules\Comercializacion\Models\Cliente;
 use App\Modules\Comercializacion\Models\Venta;
+use App\Modules\Crianza\Models\Alimentacion;
+use App\Modules\Crianza\Models\Castracion;
+use App\Modules\Crianza\Models\CompraAlimento;
+use App\Modules\Crianza\Models\Tratamiento;
 use App\Modules\Economia\Models\CategoriaGasto;
 use App\Modules\Economia\Models\Gasto;
 use App\Modules\Reproduccion\Models\Camada;
 use App\Modules\Reproduccion\Models\Celo;
 use App\Modules\Reproduccion\Models\Gestacion;
+use App\Modules\Reproduccion\Models\PagoVerraco;
 use App\Modules\Reproduccion\Models\Parto;
 use App\Modules\Reproduccion\Models\Servicio;
 use Illuminate\Database\Seeder;
@@ -65,10 +70,17 @@ class DatabaseSeeder extends Seeder
             'origen' => 'comprado',
             'estado' => 'activo',
             'fecha_ingreso' => Carbon::now()->subMonths(18)->toDateString(),
+            'costo_adquisicion' => 45000,
+            'fecha_adquisicion' => Carbon::now()->subMonths(18)->toDateString(),
+            'valor_residual' => 4500,
+            'vida_util_meses' => 48,
+            'fecha_primera_monta' => Carbon::now()->subMonths(16)->toDateString(),
         ]);
 
         $reproductoras = collect();
         foreach (['H-001' => 'Landrace', 'H-002' => 'Yorkshire', 'H-003' => 'Landrace', 'H-004' => 'Criollo'] as $identificador => $raza) {
+            $comprada = $identificador === 'H-001';
+
             $reproductoras->push(Animal::updateOrCreate(['identificador' => $identificador], [
                 'nombre' => 'Cerda '.$identificador,
                 'sexo' => 'hembra',
@@ -76,9 +88,15 @@ class DatabaseSeeder extends Seeder
                 'corral_id' => $corrales['Gestación']->id,
                 'categoria' => 'reproductora',
                 'fecha_nacimiento' => Carbon::now()->subYears(2)->subMonths(3)->toDateString(),
-                'origen' => 'nacido',
+                'origen' => $comprada ? 'comprado' : 'nacido',
                 'estado' => 'activo',
                 'fecha_ingreso' => Carbon::now()->subYears(2)->toDateString(),
+                'costo_adquisicion' => $comprada ? 35000 : null,
+                'fecha_adquisicion' => $comprada ? Carbon::now()->subYears(2)->toDateString() : null,
+                'valor_residual' => $comprada ? 3500 : 0,
+                'vida_util_meses' => $comprada ? 36 : null,
+                'fecha_destete' => $comprada ? null : Carbon::now()->subYears(2)->subMonths(2)->toDateString(),
+                'fecha_primera_monta' => Carbon::now()->subMonths(18)->toDateString(),
             ]));
         }
 
@@ -142,9 +160,25 @@ class DatabaseSeeder extends Seeder
             ]
         );
 
+        $servicioCamada = Servicio::updateOrCreate(
+            ['cerda_id' => $reproductoras[1]->id, 'fecha' => Carbon::now()->subDays(134)->toDateString()],
+            ['verraco_id' => $semental->id, 'tipo' => 'natural', 'resultado' => 'gestante']
+        );
+
+        $gestacionCamada = Gestacion::updateOrCreate(
+            ['cerda_id' => $reproductoras[1]->id, 'fecha_inicio' => Carbon::now()->subDays(134)->toDateString()],
+            [
+                'servicio_id' => $servicioCamada->id,
+                'fecha_parto_estimada' => Carbon::now()->subDays(20)->toDateString(),
+                'fecha_parto_real' => Carbon::now()->subDays(20)->toDateString(),
+                'estado' => 'parida',
+            ]
+        );
+
         $parto = Parto::updateOrCreate(
             ['cerda_id' => $reproductoras[1]->id, 'fecha' => Carbon::now()->subDays(20)->toDateString()],
             [
+                'gestacion_id' => $gestacionCamada->id,
                 'lechones_nacidos' => 11,
                 'lechones_vivos' => 10,
                 'lechones_muertos' => 1,
@@ -152,10 +186,71 @@ class DatabaseSeeder extends Seeder
             ]
         );
 
-        Camada::updateOrCreate(['parto_id' => $parto->id], [
+        $camada = Camada::updateOrCreate(['parto_id' => $parto->id], [
+            'cerda_id' => $reproductoras[1]->id,
+            'servicio_id' => $servicioCamada->id,
             'codigo' => 'CAM-'.Carbon::now()->format('Y').'-001',
+            'nacidos_vivos' => 10,
+            'nacidos_muertos' => 1,
             'lechones_destetados' => null,
         ]);
+
+        foreach (range(1, 6) as $i) {
+            Animal::where('identificador', 'L-00'.$i)->update(['camada_id' => $camada->id]);
+        }
+
+        Alimentacion::updateOrCreate(
+            ['animal_id' => $reproductoras[1]->id, 'fecha' => Carbon::now()->subDays(80)->toDateString(), 'tipo_alimento' => 'Pienso gestación'],
+            ['camada_id' => $camada->id, 'cantidad_kg' => 50, 'costo' => 4000, 'notas' => 'Alimentación durante la gestación']
+        );
+        Alimentacion::updateOrCreate(
+            ['animal_id' => $reproductoras[1]->id, 'fecha' => Carbon::now()->subDays(10)->toDateString(), 'tipo_alimento' => 'Pienso lactancia'],
+            ['camada_id' => $camada->id, 'cantidad_kg' => 30, 'costo' => 3000, 'notas' => 'Alimentación durante la lactancia']
+        );
+        Alimentacion::updateOrCreate(
+            ['animal_id' => Animal::where('identificador', 'L-004')->value('id'), 'fecha' => Carbon::now()->subDays(5)->toDateString(), 'tipo_alimento' => 'Pienso lechón'],
+            ['camada_id' => $camada->id, 'cantidad_kg' => 10, 'costo' => 1000, 'notas' => 'Consumo directo del lechón']
+        );
+        Alimentacion::updateOrCreate(
+            ['animal_id' => Animal::where('identificador', 'L-005')->value('id'), 'fecha' => Carbon::now()->subDays(5)->toDateString(), 'tipo_alimento' => 'Pienso lechón'],
+            ['camada_id' => $camada->id, 'cantidad_kg' => 10, 'costo' => 1000, 'notas' => 'Consumo directo del lechón']
+        );
+
+        Tratamiento::updateOrCreate(
+            ['animal_id' => $reproductoras[1]->id, 'fecha' => Carbon::now()->subDays(90)->toDateString(), 'producto' => 'Vacuna gestación'],
+            ['camada_id' => $camada->id, 'tipo' => 'vacuna', 'dosis' => '2 ml', 'costo' => 1500]
+        );
+        Tratamiento::updateOrCreate(
+            ['animal_id' => Animal::where('identificador', 'L-001')->value('id'), 'fecha' => Carbon::now()->subDays(5)->toDateString(), 'producto' => 'Desparasitante'],
+            ['camada_id' => $camada->id, 'tipo' => 'desparasitacion', 'dosis' => '1 ml', 'costo' => 300]
+        );
+
+        Castracion::updateOrCreate(
+            ['animal_id' => Animal::where('identificador', 'L-002')->value('id'), 'fecha' => Carbon::now()->subDays(3)->toDateString()],
+            ['costo' => 200, 'moneda' => 'CUP']
+        );
+
+        CompraAlimento::updateOrCreate(
+            ['fecha' => Carbon::now()->subDays(8)->toDateString(), 'producto' => 'Pienso de lechón'],
+            [
+                'proveedor' => 'Empresa de Piensos',
+                'cantidad_kg' => 200,
+                'precio_unitario' => 75,
+                'total' => 15000,
+                'moneda' => 'CUP',
+            ]
+        );
+
+        PagoVerraco::updateOrCreate(
+            ['camada_id' => $camada->id, 'servicio_id' => $servicioCamada->id, 'animal_id' => Animal::where('identificador', 'L-006')->value('id')],
+            [
+                'verraco_id' => $semental->id,
+                'fecha' => Carbon::now()->subDays(2)->toDateString(),
+                'valor' => 4500,
+                'moneda' => 'CUP',
+                'notas' => 'Pago en especie: lechón entregado al propietario del verraco',
+            ]
+        );
 
         $cliente = Cliente::updateOrCreate(['nombre' => 'Juan Pérez'], [
             'telefono' => '5555-1234',
@@ -176,13 +271,16 @@ class DatabaseSeeder extends Seeder
                 'moneda' => 'CUP',
                 'total' => 0,
             ]);
-            $venta->detalles()->create([
-                'descripcion' => 'Lechón destetado',
-                'cantidad' => 2,
-                'peso_kg' => 18,
-                'precio_unitario' => 4500,
-                'subtotal' => 9000,
-            ]);
+            foreach (['L-004', 'L-005'] as $identificador) {
+                $venta->detalles()->create([
+                    'animal_id' => Animal::where('identificador', $identificador)->value('id'),
+                    'descripcion' => 'Lechón destetado '.$identificador,
+                    'cantidad' => 1,
+                    'peso_kg' => 9,
+                    'precio_unitario' => 4500,
+                    'subtotal' => 4500,
+                ]);
+            }
             $venta->update(['total' => 9000]);
         }
 
@@ -205,14 +303,9 @@ class DatabaseSeeder extends Seeder
             $venta->update(['total' => 10200]);
         }
 
-        $catAlimentacion = CategoriaGasto::where('nombre', 'Alimentación')->first();
         $catSanidad = CategoriaGasto::where('nombre', 'Sanidad')->first();
         $catMano = CategoriaGasto::where('nombre', 'Mano de obra')->first();
 
-        Gasto::updateOrCreate(
-            ['concepto' => 'Compra de pienso', 'fecha' => Carbon::now()->subDays(8)->toDateString()],
-            ['categoria_gasto_id' => $catAlimentacion->id, 'monto' => 15000, 'moneda' => 'CUP']
-        );
         Gasto::updateOrCreate(
             ['concepto' => 'Vacunas y desparasitantes', 'fecha' => Carbon::now()->subDays(12)->toDateString()],
             ['categoria_gasto_id' => $catSanidad->id, 'monto' => 3500, 'moneda' => 'CUP']

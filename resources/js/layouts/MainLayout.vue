@@ -111,6 +111,7 @@ const menu = [
     { path: '/crianza', label: 'Crianza', icon: 'Box' },
     { path: '/comercializacion', label: 'Comercialización', icon: 'ShoppingCart' },
     { path: '/economia', label: 'Economía', icon: 'Money' },
+    { path: '/costos', label: 'Costos', icon: 'TrendCharts' },
     { path: '/reportes', label: 'Reportes', icon: 'DataLine' },
     { path: '/catalogos', label: 'Catálogos', icon: 'Setting' },
 ];

@@ -6,6 +6,8 @@ use App\Modules\Catalogos\Models\Corral;
 use App\Modules\Catalogos\Models\Raza;
 use App\Modules\Crianza\Models\Alimentacion;
 use App\Modules\Crianza\Models\Tratamiento;
+use App\Modules\Economia\Support\RegistraMovimientoFinanciero;
+use App\Modules\Reproduccion\Models\Camada;
 use App\Modules\Reproduccion\Models\Celo;
 use App\Modules\Reproduccion\Models\Gestacion;
 use App\Modules\Reproduccion\Models\Parto;
@@ -17,6 +19,8 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Animal extends Model
 {
+    use RegistraMovimientoFinanciero;
+
     protected $table = 'animales';
 
     protected $fillable = [
@@ -66,7 +70,7 @@ class Animal extends Model
 
     public function camada(): BelongsTo
     {
-        return $this->belongsTo(\App\Modules\Reproduccion\Models\Camada::class);
+        return $this->belongsTo(Camada::class);
     }
 
     public function pesajes(): HasMany
@@ -165,5 +169,29 @@ class Animal extends Model
     public function getUltimoPesajeFechaAttribute(): ?string
     {
         return $this->ultimoPesaje?->fecha?->format('Y-m-d');
+    }
+
+    protected function movimientoFinancieroDatos(): ?array
+    {
+        if ($this->origen !== 'comprado' || (float) ($this->costo_adquisicion ?? 0) <= 0) {
+            return null;
+        }
+
+        $fecha = $this->fecha_adquisicion?->toDateString()
+            ?? $this->fecha_ingreso?->toDateString();
+
+        if (! $fecha) {
+            return null;
+        }
+
+        return [
+            'fecha' => $fecha,
+            'tipo' => 'egreso',
+            'categoria' => 'Compra de animal',
+            'concepto' => mb_substr('Compra de animal · '.$this->identificador, 0, 250),
+            'monto' => (float) $this->costo_adquisicion,
+            'moneda' => config('granja.moneda.codigo', 'CUP'),
+            'notas' => $this->notas,
+        ];
     }
 }

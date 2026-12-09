@@ -27,6 +27,47 @@ class PagoVerraco extends Model
         'camada_codigo', 'servicio_fecha', 'verraco_identificador', 'lechon_identificador',
     ];
 
+    protected static function booted(): void
+    {
+        static::saved(function (self $pago) {
+            if ($pago->animal_id) {
+                $pago->marcarLechonTransferido((int) $pago->animal_id);
+            }
+        });
+
+        static::updating(function (self $pago) {
+            $anterior = (int) $pago->getOriginal('animal_id');
+
+            if ($anterior && $anterior !== (int) $pago->animal_id) {
+                $pago->liberarLechon($anterior);
+            }
+        });
+
+        static::deleted(function (self $pago) {
+            if ($pago->animal_id) {
+                $pago->liberarLechon((int) $pago->animal_id);
+            }
+        });
+    }
+
+    public function marcarLechonTransferido(int $animalId): void
+    {
+        $animal = Animal::find($animalId);
+
+        if ($animal && ! in_array($animal->estado, ['vendido', 'muerto', 'descartado'], true)) {
+            $animal->update(['estado' => 'transferido']);
+        }
+    }
+
+    public function liberarLechon(int $animalId): void
+    {
+        $animal = Animal::find($animalId);
+
+        if ($animal && $animal->estado === 'transferido') {
+            $animal->update(['estado' => 'activo']);
+        }
+    }
+
     public function camada(): BelongsTo
     {
         return $this->belongsTo(Camada::class);
@@ -69,13 +110,15 @@ class PagoVerraco extends Model
 
     protected function movimientoFinancieroDatos(): ?array
     {
-        $identificador = $this->lechon?->identificador;
+        if ($this->animal_id) {
+            return null;
+        }
 
         return [
             'fecha' => $this->fecha?->toDateString(),
             'tipo' => 'egreso',
             'categoria' => 'Pago de verraco',
-            'concepto' => mb_substr('Pago de verraco'.($identificador ? ' · '.$identificador : ''), 0, 250),
+            'concepto' => 'Pago de verraco en efectivo',
             'monto' => (float) $this->valor,
             'moneda' => $this->moneda ?: 'CUP',
             'notas' => $this->notas,

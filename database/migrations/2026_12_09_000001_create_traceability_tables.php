@@ -36,7 +36,7 @@ return new class extends Migration
 
         Schema::create('castraciones', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('animal_id')->constrained('animales')->cascadeOnDelete();
+            $table->foreignId('animal_id')->nullable()->constrained('animales')->nullOnDelete();
             $table->date('fecha');
             $table->decimal('costo', 12, 2)->default(0);
             $table->string('moneda', 10)->default('CUP');
@@ -51,7 +51,7 @@ return new class extends Migration
             $table->foreignId('camada_id')->nullable()->constrained('camadas')->nullOnDelete();
             $table->foreignId('servicio_id')->nullable()->constrained('servicios')->nullOnDelete();
             $table->foreignId('verraco_id')->nullable()->constrained('animales')->nullOnDelete();
-            $table->foreignId('animal_id')->constrained('animales')->cascadeOnDelete();
+            $table->foreignId('animal_id')->nullable()->constrained('animales')->nullOnDelete();
             $table->date('fecha');
             $table->decimal('valor', 12, 2)->default(0);
             $table->string('moneda', 10)->default('CUP');

@@ -30,4 +30,13 @@ return [
         'dias_lactancia' => 28,
         'dias_destete' => 28,
     ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Parámetros de costeo
+    |--------------------------------------------------------------------------
+    */
+    'depreciacion' => [
+        'vida_util_meses' => env('GRANJA_VIDA_UTIL_REPRODUCTORA', 36),
+    ],
 ];
