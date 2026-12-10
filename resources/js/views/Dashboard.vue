@@ -8,15 +8,65 @@
             <el-button :icon="Refresh" @click="load">Actualizar</el-button>
         </div>
 
-        <div class="grid-cards">
-            <div class="stat-card" v-for="item in tarjetas" :key="item.label">
-                <div class="stat-icon">
-                    <el-icon><component :is="item.icon" /></el-icon>
-                </div>
-                <span class="stat-label">{{ item.label }}</span>
-                <span class="stat-value">{{ item.value }}</span>
-                <span class="stat-hint">{{ item.hint }}</span>
+        <div class="section-card">
+            <div class="flex-between" style="margin-bottom: 14px">
+                <h3 class="section-title">Panorama económico</h3>
+                <span class="currency-badge">$ {{ panorama.moneda }}</span>
             </div>
+            <div class="grid-cards grid-cards-5">
+                <div class="stat-card" v-for="item in tarjetasEconomicas" :key="item.label">
+                    <div class="stat-icon">
+                        <el-icon><component :is="item.icon" /></el-icon>
+                    </div>
+                    <span class="stat-label">{{ item.label }}</span>
+                    <span class="stat-value money" :class="item.class">{{ item.value }}</span>
+                    <span class="stat-hint">{{ item.hint }}</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="section-card">
+            <div class="flex-between" style="margin-bottom: 14px">
+                <h3 class="section-title">Patrimonio y producción</h3>
+                <span class="stat-hint">Corte al {{ formatDate(panorama.fecha_corte) }}</span>
+            </div>
+            <div class="grid-cards grid-cards-4">
+                <div class="stat-card" v-for="item in tarjetasProduccion" :key="item.label">
+                    <div class="stat-icon">
+                        <el-icon><component :is="item.icon" /></el-icon>
+                    </div>
+                    <span class="stat-label">{{ item.label }}</span>
+                    <span class="stat-value" :class="item.class">{{ item.value }}</span>
+                    <span class="stat-hint">{{ item.hint }}</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="section-card">
+            <div class="flex-between" style="margin-bottom: 14px">
+                <h3 class="section-title">Animales próximos a {{ pesoObjetivo }} kg</h3>
+                <el-tag type="warning" effect="light">
+                    Rango {{ rangoProximos }}
+                </el-tag>
+            </div>
+            <el-table :data="proximosAnimales" size="small" empty-text="Sin animales en el rango de peso">
+                <el-table-column prop="identificador" label="Identificador" width="140" />
+                <el-table-column prop="nombre" label="Nombre">
+                    <template #default="{ row }">{{ row.nombre || '—' }}</template>
+                </el-table-column>
+                <el-table-column prop="categoria_label" label="Categoría" width="130" />
+                <el-table-column prop="raza" label="Raza" width="130">
+                    <template #default="{ row }">{{ row.raza || '—' }}</template>
+                </el-table-column>
+                <el-table-column label="Peso" align="right" width="120">
+                    <template #default="{ row }">
+                        <strong>{{ row.peso }} kg</strong>
+                    </template>
+                </el-table-column>
+                <el-table-column label="Último pesaje" width="140">
+                    <template #default="{ row }">{{ formatDate(row.fecha_pesaje) }}</template>
+                </el-table-column>
+            </el-table>
         </div>
 
         <div class="section-card">
@@ -137,6 +187,11 @@ import { formatDate, formatMoney } from '../utils/format';
 const loading = ref(false);
 const resumen = ref({});
 const economia = ref({ moneda: 'CUP' });
+const panorama = ref({
+    moneda: 'CUP',
+    inventario_animales: { cantidad: 0, valor: 0 },
+    animales_proximos_45kg: { cantidad: 0, animales: [], rango: [0, 0], peso_objetivo: 45 },
+});
 const porCategoria = ref([]);
 const proximosPartos = ref([]);
 const ultimasVentas = ref([]);
@@ -152,13 +207,75 @@ const etiquetasCategoria = {
     semental: 'Sementales',
 };
 
-const tarjetas = computed(() => [
-    { label: 'Animales activos', value: resumen.value.animales_activos ?? 0, hint: 'En la explotación', icon: 'Management' },
-    { label: 'Reproductoras', value: resumen.value.reproductoras ?? 0, hint: 'Cerdas activas', icon: 'Female' },
-    { label: 'Gestaciones', value: resumen.value.gestaciones_en_curso ?? 0, hint: 'En curso', icon: 'Connection' },
-    { label: 'Camadas por destetar', value: resumen.value.camadas_por_destetar ?? 0, hint: 'Pendientes', icon: 'Box' },
-    { label: 'Partos del mes', value: resumen.value.partos_mes ?? 0, hint: 'Este mes', icon: 'Calendar' },
-    { label: 'Lechones vivos (mes)', value: resumen.value.lechones_vivos_mes ?? 0, hint: 'Nacidos vivos', icon: 'Star' },
+const pesoObjetivo = computed(() => panorama.value.animales_proximos_45kg?.peso_objetivo ?? 45);
+const rangoProximos = computed(() => {
+    const rango = panorama.value.animales_proximos_45kg?.rango || [0, 0];
+    return `${rango[0]} – ${rango[1]} kg`;
+});
+const proximosAnimales = computed(() => panorama.value.animales_proximos_45kg?.animales || []);
+
+const tarjetasEconomicas = computed(() => [
+    {
+        label: 'Dinero invertido',
+        value: formatMoney(panorama.value.dinero_invertido),
+        hint: 'Egresos acumulados de la explotación',
+        icon: 'Money',
+    },
+    {
+        label: 'Gastos acumulados',
+        value: formatMoney(panorama.value.gastos_acumulados),
+        hint: 'Gastos operativos registrados',
+        icon: 'Wallet',
+    },
+    {
+        label: 'Ingresos por ventas',
+        value: formatMoney(panorama.value.ingresos_ventas),
+        hint: 'Ventas cobradas acumuladas',
+        icon: 'ShoppingCart',
+        class: 'text-success',
+    },
+    {
+        label: 'Beneficio neto',
+        value: formatMoney(panorama.value.beneficio_neto),
+        hint: 'Ingresos − costos y gastos',
+        icon: 'TrendCharts',
+        class: panorama.value.beneficio_neto >= 0 ? 'text-success' : 'text-danger',
+    },
+    {
+        label: 'Capital disponible',
+        value: formatMoney(panorama.value.capital_disponible),
+        hint: 'Cobros − pagos acumulados',
+        icon: 'Coin',
+        class: panorama.value.capital_disponible >= 0 ? 'text-success' : 'text-danger',
+    },
+]);
+
+const tarjetasProduccion = computed(() => [
+    {
+        label: 'Valor contable de reproductoras',
+        value: formatMoney(panorama.value.valor_contable_reproductoras),
+        hint: 'Valor neto de reproductoras y sementales',
+        icon: 'Management',
+        class: 'text-success',
+    },
+    {
+        label: 'Inventario de animales',
+        value: panorama.value.inventario_animales?.cantidad ?? 0,
+        hint: `Valor: ${formatMoney(panorama.value.inventario_animales?.valor)}`,
+        icon: 'Box',
+    },
+    {
+        label: 'Camadas activas',
+        value: panorama.value.camadas_activas ?? 0,
+        hint: 'Camadas pendientes de destete',
+        icon: 'Calendar',
+    },
+    {
+        label: 'Animales próximos a 45 kg',
+        value: panorama.value.animales_proximos_45kg?.cantidad ?? 0,
+        hint: 'Candidatos a venta por peso',
+        icon: 'Warning',
+    },
 ]);
 
 const categorias = computed(() => {
@@ -176,6 +293,7 @@ async function load() {
         const { data } = await api.get('/dashboard');
         resumen.value = data.resumen;
         economia.value = data.economia;
+        panorama.value = data.panorama;
         porCategoria.value = data.animales_por_categoria;
         proximosPartos.value = data.proximos_partos;
         ultimasVentas.value = data.ultimas_ventas;
@@ -194,6 +312,14 @@ onMounted(load);
     margin: 0;
     font-size: 15px;
     color: #14352a;
+}
+
+.grid-cards-5 {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.grid-cards-4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
 .categoria-list {
@@ -227,5 +353,29 @@ onMounted(load);
 
 :deep(.el-col) {
     margin-bottom: 18px;
+}
+
+@media (max-width: 1200px) {
+    .grid-cards-5 {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .grid-cards-4 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 700px) {
+    .grid-cards-5,
+    .grid-cards-4 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 480px) {
+    .grid-cards-5,
+    .grid-cards-4 {
+        grid-template-columns: 1fr;
+    }
 }
 </style>

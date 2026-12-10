@@ -4,11 +4,15 @@ namespace App\Modules\Dashboard\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Modules\Comercializacion\Models\Venta;
+use App\Modules\Dashboard\Services\InformeService;
+use App\Modules\Dashboard\Services\XlsxWriter;
 use App\Modules\Economia\Models\Gasto;
 use App\Modules\Economia\Models\Ingreso;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class ReporteController extends Controller
 {
@@ -59,5 +63,43 @@ class ReporteController extends Controller
             'ventas_por_tipo' => $ventasPorTipo,
             'gastos_por_categoria' => $gastosPorCategoria,
         ]);
+    }
+
+    public function informe(Request $request, string $informe): JsonResponse
+    {
+        abort_unless(array_key_exists($informe, InformeService::INFORMES), 404, 'El informe solicitado no existe.');
+
+        return response()->json($this->service($request)->obtener($informe));
+    }
+
+    public function exportar(Request $request, string $informe): BinaryFileResponse
+    {
+        abort_unless(array_key_exists($informe, InformeService::INFORMES), 404, 'El informe solicitado no existe.');
+
+        $datos = $this->service($request)->obtener($informe);
+        $periodo = trim(collect([$datos['periodo']['desde'], $datos['periodo']['hasta']])->filter()->implode(' a '));
+
+        $meta = [
+            'Período: '.($periodo !== '' ? $periodo : 'Todo el historial'),
+            'Generado: '.now()->format('d/m/Y H:i'),
+            'Moneda: '.$datos['moneda'],
+        ];
+
+        $nombre = Str::slug($datos['titulo']).'-'.Str::slug($periodo !== '' ? $periodo : 'todo').'.xlsx';
+
+        return (new XlsxWriter())->descargar($nombre, $datos['titulo'], $meta, $datos['secciones']);
+    }
+
+    private function service(Request $request): InformeService
+    {
+        $datos = $request->validate([
+            'desde' => ['nullable', 'date'],
+            'hasta' => ['nullable', 'date', 'after_or_equal:desde'],
+        ]);
+
+        return InformeService::paraPeriodo(
+            $datos['desde'] ?? null,
+            $datos['hasta'] ?? null,
+        );
     }
 }

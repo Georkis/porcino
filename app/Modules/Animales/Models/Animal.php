@@ -103,6 +103,11 @@ class Animal extends Model
         return $this->hasMany(Parto::class, 'cerda_id');
     }
 
+    public function camadas(): HasMany
+    {
+        return $this->hasMany(Camada::class, 'cerda_id');
+    }
+
     public function alimentaciones(): HasMany
     {
         return $this->hasMany(Alimentacion::class);

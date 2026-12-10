@@ -13,6 +13,7 @@ use App\Modules\Crianza\Http\Controllers\CompraAlimentoController;
 use App\Modules\Crianza\Http\Controllers\TratamientoController;
 use App\Modules\Dashboard\Http\Controllers\DashboardController;
 use App\Modules\Dashboard\Http\Controllers\ReporteController;
+use App\Modules\Dashboard\Services\InformeService;
 use App\Modules\Economia\Http\Controllers\CategoriaGastoController;
 use App\Modules\Economia\Http\Controllers\CostoController;
 use App\Modules\Economia\Http\Controllers\GastoController;
@@ -33,6 +34,10 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::get('dashboard', DashboardController::class);
     Route::get('reportes/resumen', [ReporteController::class, 'resumen']);
+    Route::get('reportes/{informe}/exportar', [ReporteController::class, 'exportar'])
+        ->whereIn('informe', array_keys(InformeService::INFORMES));
+    Route::get('reportes/{informe}', [ReporteController::class, 'informe'])
+        ->whereIn('informe', array_keys(InformeService::INFORMES));
 
     Route::get('costos/resumen', [CostoController::class, 'resumen']);
     Route::get('costos/flujo-caja', [CostoController::class, 'flujoCaja']);

@@ -33,6 +33,18 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Parámetros de comercialización
+    |--------------------------------------------------------------------------
+    | Los animales se consideran próximos al peso de venta cuando su último
+    | pesaje se encuentra dentro del margen configurado alrededor del objetivo.
+    */
+    'comercializacion' => [
+        'peso_objetivo_kg' => env('GRANJA_PESO_OBJETIVO', 45),
+        'margen_proximo_kg' => env('GRANJA_MARGEN_PESO', 5),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Parámetros de costeo
     |--------------------------------------------------------------------------
     */

@@ -5,6 +5,7 @@ namespace App\Modules\Dashboard\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Modules\Animales\Models\Animal;
 use App\Modules\Comercializacion\Models\Venta;
+use App\Modules\Dashboard\Services\DashboardService;
 use App\Modules\Economia\Models\Gasto;
 use App\Modules\Economia\Models\Ingreso;
 use App\Modules\Reproduccion\Models\Camada;
@@ -15,7 +16,7 @@ use Illuminate\Support\Carbon;
 
 class DashboardController extends Controller
 {
-    public function __invoke(): JsonResponse
+    public function __invoke(DashboardService $dashboard): JsonResponse
     {
         $inicioMes = Carbon::now()->startOfMonth();
         $finMes = Carbon::now()->endOfMonth();
@@ -35,6 +36,7 @@ class DashboardController extends Controller
             ->get();
 
         return response()->json([
+            'panorama' => $dashboard->panorama(),
             'resumen' => [
                 'animales_activos' => Animal::where('estado', 'activo')->count(),
                 'reproductoras' => Animal::where('estado', 'activo')->where('categoria', 'reproductora')->count(),

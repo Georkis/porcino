@@ -1,10 +1,11 @@
 <template>
-    <div class="page" v-loading="loading">
+    <div class="page">
         <div class="page-header">
             <div>
-                <h1>Reportes</h1>
-                <p>Resumen económico por período</p>
+                <h1>Informes</h1>
+                <p>Rentabilidad, costos, reproducción, ventas y flujo de caja</p>
             </div>
+
             <div class="report-actions">
                 <el-date-picker
                     v-model="rango"
@@ -15,148 +16,158 @@
                     end-placeholder="Hasta"
                     value-format="YYYY-MM-DD"
                     format="DD/MM/YYYY"
-                    @change="load"
+                    @change="consultar"
                 />
-                <el-button type="primary" :icon="Search" @click="load">Consultar</el-button>
+                <el-button size="small" @click="rangoMesActual">Mes actual</el-button>
+                <el-button size="small" @click="rangoMesAnterior">Mes anterior</el-button>
+                <el-button size="small" @click="rangoAnioActual">Año actual</el-button>
+                <el-button size="small" @click="rangoTodo">Todo</el-button>
+                <el-button type="primary" :icon="Search" @click="consultar">Consultar</el-button>
+                <el-button type="success" :icon="Download" :loading="exporting" @click="exportar">
+                    Exportar Excel
+                </el-button>
             </div>
         </div>
 
-        <div class="grid-cards">
-            <div class="stat-card">
-                <span class="stat-label">Ventas</span>
-                <span class="stat-value money">{{ formatMoney(totales.ventas) }}</span>
-                <span class="stat-hint">{{ periodo }}</span>
-            </div>
-            <div class="stat-card">
-                <span class="stat-label">Otros ingresos</span>
-                <span class="stat-value money">{{ formatMoney(totales.otros_ingresos) }}</span>
-                <span class="stat-hint">Ingresos no comerciales</span>
-            </div>
-            <div class="stat-card">
-                <span class="stat-label">Ingresos totales</span>
-                <span class="stat-value text-success money">{{ formatMoney(totales.ingresos) }}</span>
-                <span class="stat-hint">{{ moneda }}</span>
-            </div>
-            <div class="stat-card">
-                <span class="stat-label">Gastos</span>
-                <span class="stat-value text-danger money">{{ formatMoney(totales.gastos) }}</span>
-                <span class="stat-hint">Costos del período</span>
-            </div>
-            <div class="stat-card">
-                <span class="stat-label">Utilidad</span>
-                <span class="stat-value money" :class="totales.utilidad >= 0 ? 'text-success' : 'text-danger'">
-                    {{ formatMoney(totales.utilidad) }}
-                </span>
-                <span class="stat-hint">Ingresos − gastos</span>
-            </div>
+        <div class="tab-card">
+            <el-tabs v-model="activeTab" class="reporte-tabs">
+                <el-tab-pane
+                    v-for="tab in tabs"
+                    :key="tab.name"
+                    :label="tab.label"
+                    :name="tab.name"
+                    lazy
+                >
+                    <ReportePanel
+                        :informe="tab.name"
+                        :desde="desde"
+                        :hasta="hasta"
+                        :refresh-key="refreshKey"
+                    />
+                </el-tab-pane>
+            </el-tabs>
         </div>
-
-        <el-row :gutter="18">
-            <el-col :xs="24" :md="12">
-                <div class="section-card">
-                    <h3 class="section-title">Ventas por tipo</h3>
-                    <el-table :data="ventasPorTipo" size="small" empty-text="Sin ventas en el período">
-                        <el-table-column label="Tipo">
-                            <template #default="{ row }">{{ tipoLabel(row.tipo) }}</template>
-                        </el-table-column>
-                        <el-table-column prop="cantidad" label="Cantidad" width="110" align="center" />
-                        <el-table-column label="Total" align="right" width="170">
-                            <template #default="{ row }">
-                                <span class="money">{{ formatMoney(row.total) }}</span>
-                            </template>
-                        </el-table-column>
-                    </el-table>
-                </div>
-            </el-col>
-
-            <el-col :xs="24" :md="12">
-                <div class="section-card">
-                    <h3 class="section-title">Gastos por categoría</h3>
-                    <el-table :data="gastosPorCategoria" size="small" empty-text="Sin gastos en el período">
-                        <el-table-column prop="categoria" label="Categoría" />
-                        <el-table-column prop="cantidad" label="Cantidad" width="110" align="center" />
-                        <el-table-column label="Total" align="right" width="170">
-                            <template #default="{ row }">
-                                <span class="money">{{ formatMoney(row.total) }}</span>
-                            </template>
-                        </el-table-column>
-                    </el-table>
-                </div>
-            </el-col>
-        </el-row>
     </div>
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from 'vue';
-import { Search } from '@element-plus/icons-vue';
+import { computed, ref } from 'vue';
+import { Download, Search } from '@element-plus/icons-vue';
+import { ElMessage } from 'element-plus';
 import api, { showApiError } from '../api';
-import { dateOnly, formatMoney } from '../utils/format';
+import { dateOnly } from '../utils/format';
+import { descargarBlob, nombreDesdeCabecera } from '../utils/download';
+import ReportePanel from '../components/reportes/ReportePanel.vue';
 
-const loading = ref(false);
-const totales = ref({ ventas: 0, otros_ingresos: 0, ingresos: 0, gastos: 0, utilidad: 0 });
-const ventasPorTipo = ref([]);
-const gastosPorCategoria = ref([]);
-const periodoData = ref({ desde: '', hasta: '' });
-const moneda = ref('CUP');
+const tabs = [
+    { name: 'rentabilidad-camadas', label: 'Rentabilidad por camada' },
+    { name: 'costo-lechon', label: 'Costo por lechón' },
+    { name: 'alimentos', label: 'Consumo y costo de alimentos' },
+    { name: 'veterinaria', label: 'Gastos veterinarios' },
+    { name: 'historial-reproductivo', label: 'Historial reproductivo' },
+    { name: 'ventas-cobros', label: 'Ventas y cobros' },
+    { name: 'recuperacion-reproductoras', label: 'Recuperación de reproductoras' },
+    { name: 'flujo-caja-mensual', label: 'Flujo de caja mensual' },
+];
+
+const activeTab = ref('rentabilidad-camadas');
+const exporting = ref(false);
+const refreshKey = ref(0);
 
 const hoy = new Date();
 const inicioMes = new Date(hoy.getFullYear(), hoy.getMonth(), 1);
 const rango = ref([dateOnly(inicioMes.toISOString()), dateOnly(hoy.toISOString())]);
 
-const periodo = computed(() =>
-    periodoData.value.desde
-        ? `${periodoData.value.desde.split('-').reverse().join('/')} — ${periodoData.value.hasta.split('-').reverse().join('/')}`
-        : ''
-);
+const desde = computed(() => rango.value?.[0] || '');
+const hasta = computed(() => rango.value?.[1] || '');
 
-const tipoMap = { animal: 'Animal', carne: 'Carne', lechon: 'Lechón', otro: 'Otro' };
-function tipoLabel(tipo) {
-    return tipoMap[tipo] || tipo;
+function params() {
+    const data = {};
+    if (desde.value) data.desde = desde.value;
+    if (hasta.value) data.hasta = hasta.value;
+    return data;
 }
 
-async function load() {
-    loading.value = true;
+function consultar() {
+    refreshKey.value += 1;
+}
+
+function aplicarRango(desdeFecha, hastaFecha) {
+    rango.value = [dateOnly(desdeFecha.toISOString()), dateOnly(hastaFecha.toISOString())];
+    consultar();
+}
+
+function rangoMesActual() {
+    const ahora = new Date();
+    aplicarRango(new Date(ahora.getFullYear(), ahora.getMonth(), 1), ahora);
+}
+
+function rangoMesAnterior() {
+    const ahora = new Date();
+    aplicarRango(
+        new Date(ahora.getFullYear(), ahora.getMonth() - 1, 1),
+        new Date(ahora.getFullYear(), ahora.getMonth(), 0)
+    );
+}
+
+function rangoAnioActual() {
+    const ahora = new Date();
+    aplicarRango(new Date(ahora.getFullYear(), 0, 1), ahora);
+}
+
+function rangoTodo() {
+    rango.value = [];
+    consultar();
+}
+
+async function exportar() {
+    exporting.value = true;
     try {
-        const params = {};
-        if (rango.value?.[0]) params.desde = rango.value[0];
-        if (rango.value?.[1]) params.hasta = rango.value[1];
-        const { data } = await api.get('/reportes/resumen', { params });
-        totales.value = data.totales;
-        ventasPorTipo.value = data.ventas_por_tipo;
-        gastosPorCategoria.value = data.gastos_por_categoria;
-        periodoData.value = data.periodo;
-        moneda.value = data.moneda;
+        const { data, headers } = await api.get(`/reportes/${activeTab.value}/exportar`, {
+            params: params(),
+            responseType: 'blob',
+        });
+
+        const nombre = nombreDesdeCabecera(
+            headers['content-disposition'],
+            `informe-${activeTab.value}.xlsx`
+        );
+
+        descargarBlob(data, nombre);
+        ElMessage.success('Informe exportado correctamente.');
     } catch (error) {
+        if (error.response?.data instanceof Blob) {
+            try {
+                const texto = await error.response.data.text();
+                error.response.data = JSON.parse(texto);
+            } catch (parseError) {
+                // Se mantiene el mensaje genérico si no es JSON.
+            }
+        }
         showApiError(error);
     } finally {
-        loading.value = false;
+        exporting.value = false;
     }
 }
-
-onMounted(load);
 </script>
 
 <style scoped>
-.section-title {
-    margin: 0 0 14px;
-    font-size: 15px;
-    color: #14352a;
-}
-
 .report-actions {
     display: flex;
-    gap: 10px;
+    gap: 8px;
     flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
 }
 
-:deep(.el-col) {
-    margin-bottom: 18px;
+.reporte-tabs :deep(.el-tabs__content) {
+    padding-top: 6px;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 900px) {
     .report-actions {
         width: 100%;
+        justify-content: flex-start;
     }
 
     .report-actions :deep(.el-date-editor) {
@@ -164,7 +175,14 @@ onMounted(load);
     }
 
     .report-actions :deep(.el-button) {
-        flex: 1;
+        flex: 1 1 auto;
+    }
+}
+
+@media (max-width: 640px) {
+    .report-actions :deep(.el-button) {
+        flex: 1 1 calc(50% - 8px);
+        margin-left: 0;
     }
 }
 </style>
